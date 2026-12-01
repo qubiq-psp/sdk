@@ -386,13 +386,13 @@ export interface paths {
         get: operations["getWebhookSettings"];
         /**
          * Sets or changes the webhook URL
-         * @description A url task in the sync queue, the first attempt is within the request. 200 — webhook-service confirmed (the URL after its normalisation); 202 — being saved, sync.state = pending, the fields of webhook-service are null; 400 invalid_url {field: "url", reason} — the previous URL stays in force. The email webhook_url_changed if the URL changed. Admission W.
+         * @description webhook-service setWebhookUrl within the request, after a read of the current URL, class W-default (10 s). 200 — webhook-service saved it (the URL after its normalisation), sync.state = synced; 400 invalid_url {field: "url", reason} — the previous URL stays in force; 503 — webhook-service did not answer. 202 stays in the contract and is not returned. The email webhook_url_changed if the URL changed. Admission W.
          */
         put: operations["setWebhookUrl"];
         post?: never;
         /**
          * Removes the webhook URL
-         * @description Like setWebhookUrl with desired_url = null: 200 — removed (webhookUrl: null, deliveryState: no_url), 202 — the removal is not confirmed. The email — only if there was a URL. No body. Admission W.
+         * @description Like setWebhookUrl, webhook-service removeWebhookUrl: 200 — removed (webhookUrl: null, deliveryState: no_url); 202 stays in the contract and is not returned. The email — only if there was a URL. No body. Admission W.
          */
         delete: operations["removeWebhookUrl"];
         options?: never;
@@ -579,7 +579,7 @@ export interface components {
             secretSetAt: string | null;
             /**
              * Format: date-time
-             * @description Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over; null — the first secret or the hold is off
+             * @description Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over, or the merchant or an admin ended it sooner; null — the first secret or the hold is off
              * @example 2026-09-29T15:00:00.000Z
              */
             secretHoldUntil: string | null;
@@ -624,13 +624,13 @@ export interface components {
                  * @enum {string}
                  */
                 state: "synced" | "pending" | "rejected";
-                /** @example https://Shop.Example.com:443/psp/webhooks */
+                /** @example null */
                 desiredUrl: string | null;
                 /** @example null */
                 rejectedReason: string | null;
                 /**
                  * Format: date-time
-                 * @example 2026-09-29T12:05:40.000Z
+                 * @example null
                  */
                 pendingSince: string | null;
             };
@@ -2208,7 +2208,7 @@ export interface components {
             maxFeeTrx: string | null;
             /**
              * @description Only TRON: TRX burnt by the network, only at payout_network_fee_charge; otherwise null
-             * @example 13.8155
+             * @example 13.9
              */
             feeTrx: string | null;
             max: components["schemas"]["V1NativeAmount"];

@@ -1793,7 +1793,7 @@ export interface components {
             maxFeeTrx: string | null;
             /**
              * @description Only TRON: TRX burnt by the network, only at payout_network_fee_charge; otherwise null
-             * @example 13.8155
+             * @example 13.9
              */
             feeTrx: string | null;
             max: components["schemas"]["V1NativeAmount"];
@@ -2894,7 +2894,7 @@ export interface components {
             secretSetAt: string | null;
             /**
              * Format: date-time
-             * @description Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over; null — the first secret or the hold is off
+             * @description Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over, or the merchant or an admin ended it sooner; null — the first secret or the hold is off
              * @example 2026-09-29T15:00:00.000Z
              */
             secretHoldUntil: string | null;
@@ -2939,13 +2939,13 @@ export interface components {
                  * @enum {string}
                  */
                 state: "synced" | "pending" | "rejected";
-                /** @example https://Shop.Example.com:443/psp/webhooks */
+                /** @example null */
                 desiredUrl: string | null;
                 /** @example null */
                 rejectedReason: string | null;
                 /**
                  * Format: date-time
-                 * @example 2026-09-29T12:05:40.000Z
+                 * @example null
                  */
                 pendingSince: string | null;
             };
