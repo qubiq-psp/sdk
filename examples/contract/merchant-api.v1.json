@@ -7,7 +7,7 @@
     "contact": {},
     "x-generated-from": {
       "file": "packages/node/api/openapi.v1.json",
-      "sha256": "16ebb8c594f48d1a1415605638d891d0a090c0dac88173f7b606753b966e5108",
+      "sha256": "e000a01fa97871edc53d40bccea70442a07544821aa56dedcd7129c0f97781b8",
       "transform": "openapi 3.1.0; nullable: true -> type [T, \"null\"] (+ null in enum) or anyOf [schema, {type: null}]; inline parameters, request bodies and 2xx schemas of operations -> components (parameters/<operationId>.<name>, requestBodies/<operationId>, schemas/<operationId>Body, schemas/<operationId>Response)"
     }
   },
@@ -302,7 +302,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over; null — the first secret or the hold is off",
+            "description": "Until when webhooks wait after a secret change (deliveries.secretChangeHoldMinutes). In the past — the hold is over, or the merchant or an admin ended it sooner; null — the first secret or the hold is off",
             "example": "2026-09-29T15:00:00.000Z"
           },
           "paused": {
@@ -402,7 +402,7 @@
                   "string",
                   "null"
                 ],
-                "example": "https://Shop.Example.com:443/psp/webhooks"
+                "example": null
               },
               "rejectedReason": {
                 "type": [
@@ -417,7 +417,7 @@
                   "null"
                 ],
                 "format": "date-time",
-                "example": "2026-09-29T12:05:40.000Z"
+                "example": null
               }
             }
           }
@@ -3271,7 +3271,7 @@
             ],
             "pattern": "^(0|[1-9]\\d*)(\\.\\d*[1-9])?$",
             "description": "Only TRON: TRX burnt by the network, only at payout_network_fee_charge; otherwise null",
-            "example": "13.8155"
+            "example": "13.9"
           },
           "max": {
             "$ref": "#/components/schemas/V1NativeAmount"
@@ -13517,7 +13517,7 @@
       "put": {
         "operationId": "setWebhookUrl",
         "summary": "Sets or changes the webhook URL",
-        "description": "A url task in the sync queue, the first attempt is within the request. 200 — webhook-service confirmed (the URL after its normalisation); 202 — being saved, sync.state = pending, the fields of webhook-service are null; 400 invalid_url {field: \"url\", reason} — the previous URL stays in force. The email webhook_url_changed if the URL changed. Admission W.",
+        "description": "webhook-service setWebhookUrl within the request, after a read of the current URL, class W-default (10 s). 200 — webhook-service saved it (the URL after its normalisation), sync.state = synced; 400 invalid_url {field: \"url\", reason} — the previous URL stays in force; 503 — webhook-service did not answer. 202 stays in the contract and is not returned. The email webhook_url_changed if the URL changed. Admission W.",
         "parameters": [
           {
             "$ref": "#/components/parameters/setWebhookUrl.X-Client-Request-Id"
@@ -13827,6 +13827,7 @@
         "x-sudo": false,
         "x-idempotency": false,
         "x-downstream": [
+          "webhook:getWebhookSettings",
           "webhook:setWebhookUrl"
         ],
         "security": [
@@ -13838,7 +13839,7 @@
       "delete": {
         "operationId": "removeWebhookUrl",
         "summary": "Removes the webhook URL",
-        "description": "Like setWebhookUrl with desired_url = null: 200 — removed (webhookUrl: null, deliveryState: no_url), 202 — the removal is not confirmed. The email — only if there was a URL. No body. Admission W.",
+        "description": "Like setWebhookUrl, webhook-service removeWebhookUrl: 200 — removed (webhookUrl: null, deliveryState: no_url); 202 stays in the contract and is not returned. The email — only if there was a URL. No body. Admission W.",
         "parameters": [
           {
             "$ref": "#/components/parameters/removeWebhookUrl.X-Client-Request-Id"
@@ -14134,6 +14135,7 @@
         "x-sudo": false,
         "x-idempotency": false,
         "x-downstream": [
+          "webhook:getWebhookSettings",
           "webhook:removeWebhookUrl"
         ],
         "security": [
