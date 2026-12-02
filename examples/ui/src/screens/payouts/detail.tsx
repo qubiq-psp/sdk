@@ -64,8 +64,14 @@ export function PayoutScreen() {
                     ['Id', <CopyValue key="i" value={x.id} />],
                     ['Amount', `${x.amount} ${x.asset}`],
                     ['Fee · total', `${x.fee} · ${x.total}`],
-                    ['Network fee charged', x.networkFeeCharged ?? '—'],
-                    ['Balance charged', x.debits.map((d) => `${d.amount} ${d.asset}`).join(' + ') || '—'],
+                    [
+                      'Network fee charged',
+                      x.networkFeeCharged == null ? '—' : `${x.networkFeeCharged} ${x.networkFee.asset}`,
+                    ],
+                    // debits is the most the payout can take, frozen until it ends (amount + fee + the network fee at
+                    // the quote); what a confirmed payout took is total + the network fee charged in fact.
+                    ['Frozen at most', x.debits.map((d) => `${d.amount} ${d.asset}`).join(' + ') || '—'],
+                    ['Charged', chargedText(x)],
                     ['To', <CopyValue key="t" value={x.toAddress} />],
                     ['Network', x.network],
                     ['Memo', x.memo ?? '—'],
@@ -131,4 +137,18 @@ export function PayoutScreen() {
       </QueryView>
     </>
   );
+}
+
+/** What a confirmed payout took from the balance: its total and the network fee charged in fact (zero is left out). */
+export function chargedText(p: {
+  status: string;
+  total: string;
+  asset: string;
+  networkFeeCharged: string | null;
+  networkFee: { asset: string };
+}): string {
+  if (p.status !== 'confirmed') return '—';
+  const fee =
+    p.networkFeeCharged && Number(p.networkFeeCharged) !== 0 ? ` + ${p.networkFeeCharged} ${p.networkFee.asset}` : '';
+  return `${p.total} ${p.asset}${fee}`;
 }
