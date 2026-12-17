@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "PSP Merchant API v1",
-    "description": "Merchant API v1: invoices, balances, operations and statement, deposits, quotes and payouts, networks, tariff, webhooks.\nThe server of the merchant calls it. There are no sessions or tokens: every request is signed with the API key and secret.\n\n## Where to get the key and the secret\n\nThe platform administrator issues the key pair when the merchant is connected. The merchant sees it in the cabinet,\nsection \"API keys\".\n\n| What | What it looks like | Where to see it |\n|---|---|---|\n| API key (`keyId`) | `psp_pk_` and 24 characters | \"API keys\" in the cabinet — always visible |\n| API secret | `psp_sk_` and 36 characters | \"API keys\" → \"Show secret\", after re-entry of the password. An email comes on every reveal |\n\n- **The key** is public: it goes in every request in the `X-Api-Key` header.\n- **The secret** is never sent: the signature of the request is computed with it. The platform signs webhooks with it too.\n- **No cabinet yet** — the platform administrator opens it when the merchant is connected and sends a one-time password for the first login.\n- **The administrator does not see the secret**: they can only issue a new one, and the merchant sees it in the cabinet.\n\n## Signing a request in your own code\n\nEvery request carries four headers:\n\n| Header | What it holds |\n|---|---|\n| `X-Api-Key` | The key `psp_pk_…` |\n| `X-Api-Timestamp` | The time of the signature, unix seconds, 10 digits. The difference from the server clock is at most 300 s |\n| `X-Api-Nonce` | A random string of 16–64 characters `[A-Za-z0-9_-]`, new for every request and every retry. A uuid v4 is handy |\n| `X-Api-Signature` | `v1=` and HMAC-SHA256 in lowercase hex, 64 characters |\n\nHMAC-SHA256 is computed with the secret (the UTF-8 bytes of `psp_sk_…` as they are) over the string to sign. The string to sign\nis six lines joined with `\\n` (byte `0x0A`), with no line break at the end:\n\n| # | Line |\n|---|---|\n| 1 | `v1` |\n| 2 | The method in capitals: `GET`, `POST`, `PUT`, `DELETE` |\n| 3 | The path with the query, byte for byte as in the request: `/api/v1/invoices?status=active,partially_paid&limit=20` |\n| 4 | The value of `X-Api-Timestamp` |\n| 5 | The value of `X-Api-Nonce` |\n| 6 | SHA-256 of the bytes of the body in hex. Without a body — `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |\n\nA signature error is `401 api_auth_failed`, the cause is in `details.reason`; with `bad_signature`, `details.stringToSign`\nholds the string that gateway built: compare it with your own.\n\n## Test vectors\n\nCheck your signature before the first request. The secret of the vectors is made up: `psp_sk_9fT2kQ7mW4xL1vR8nB5cJ3hD6gZ0aY2eUq4N`.\n\n**Vector 1 — `POST` with a body**\n\n| What | Value |\n|---|---|\n| Method and path | `POST /api/v1/invoices` |\n| `X-Api-Timestamp` | `1790683200` |\n| `X-Api-Nonce` | `6f1c2a9e-4b7d-4e21-9a3c-8d5f0b2e7c41` |\n| Body | Below: 138 bytes, with no line break at the end |\n| SHA-256 of the body | `c3e5c7ad5ff7b2b32958d47b76dccfa8587be1882fefb19f393a6652990008d1` |\n| `X-Api-Signature` | `v1=e2fda22d1cbec087e2edc769f9bfc2368c29fd43aff2f36822fa19d9396463d9` |\n\n```json\n{\"externalId\":\"order-10530\",\"network\":\"tron\",\"asset\":\"USDT\",\"amount\":\"50\",\"description\":\"Заказ 10530\",\"metadata\":{\"orderId\":\"10530\"}}\n```\n\n**Vector 2 — `GET` without a body**\n\n| What | Value |\n|---|---|\n| Method and path | `GET /api/v1/invoices?status=active,partially_paid&limit=20` |\n| `X-Api-Timestamp` | `1790683260` |\n| `X-Api-Nonce` | `b2d4f6a8-1c3e-4f50-8a7b-9c0d1e2f3a4b` |\n| SHA-256 of the body | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (empty body) |\n| `X-Api-Signature` | `v1=e336ed5f635db2db5de16f78a38feb28c86dd5245a0d92a2f2cf0f54e503d5f9` |\n\n## General rules\n\n- **`merchantId` is not sent**: gateway takes it from the key. `merchantId` in the body or the query — `400 invalid_schema`.\n- **Retries.** Creating an invoice or a payout is safe to retry with the same `externalId`: the same object comes back,\n  there is no second one. Each attempt is signed again — with a new time and nonce.\n- **Errors** — `{ errorCode, errorMessage, details }`.\n- **Lists** — `{ items, page, limit, total }`.\n- **Limits** on successful requests: none.\n- **API version** — `v1` in the path `/api/v1/*`. `v1` in the first line of the string to sign and in `v1=` of the signature is\n  the version of the signature scheme, not of the API: a new API version may keep the same signature scheme.\n- **Webhooks** — the format and the signature are described in the platform documentation on webhooks for merchants.",
+    "description": "Merchant API v1: invoices, balances, operations and statement, deposits, quotes and payouts, networks, tariff, webhooks.\nThe server of the merchant calls it. There are no sessions or tokens: every request is signed with the API key and secret.\n\n## Where to get the key and the secret\n\nThe platform administrator issues the key pair when the merchant is connected. The merchant sees it in the cabinet,\nsection \"API keys\".\n\n| What | What it looks like | Where to see it |\n|---|---|---|\n| API key (`keyId`) | `psp_pk_` and 24 characters | \"API keys\" in the cabinet — always visible |\n| API secret | `psp_sk_` and 36 characters | \"API keys\" → \"Show secret\", after re-entry with a code. An email comes on every reveal |\n\n- **The key** is public: it goes in every request in the `X-Api-Key` header.\n- **The secret** is never sent: the signature of the request is computed with it. The platform signs webhooks with it too.\n- **No cabinet yet** — the platform administrator opens it when the merchant is connected; the merchant gets an email with a sign-in link.\n- **The administrator does not see the secret**: they can only issue a new one, and the merchant sees it in the cabinet.\n\n## Signing a request in your own code\n\nEvery request carries four headers:\n\n| Header | What it holds |\n|---|---|\n| `X-Api-Key` | The key `psp_pk_…` |\n| `X-Api-Timestamp` | The time of the signature, unix seconds, 10 digits. The difference from the server clock is at most 300 s |\n| `X-Api-Nonce` | A random string of 16–64 characters `[A-Za-z0-9_-]`, new for every request and every retry. A uuid v4 is handy |\n| `X-Api-Signature` | `v1=` and HMAC-SHA256 in lowercase hex, 64 characters |\n\nHMAC-SHA256 is computed with the secret (the UTF-8 bytes of `psp_sk_…` as they are) over the string to sign. The string to sign\nis six lines joined with `\\n` (byte `0x0A`), with no line break at the end:\n\n| # | Line |\n|---|---|\n| 1 | `v1` |\n| 2 | The method in capitals: `GET`, `POST`, `PUT`, `DELETE` |\n| 3 | The path with the query, byte for byte as in the request: `/api/v1/invoices?status=active,partially_paid&limit=20` |\n| 4 | The value of `X-Api-Timestamp` |\n| 5 | The value of `X-Api-Nonce` |\n| 6 | SHA-256 of the bytes of the body in hex. Without a body — `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |\n\nA signature error is `401 api_auth_failed`, the cause is in `details.reason`; with `bad_signature`, `details.stringToSign`\nholds the string that gateway built: compare it with your own.\n\n## Test vectors\n\nCheck your signature before the first request. The secret of the vectors is made up: `psp_sk_9fT2kQ7mW4xL1vR8nB5cJ3hD6gZ0aY2eUq4N`.\n\n**Vector 1 — `POST` with a body**\n\n| What | Value |\n|---|---|\n| Method and path | `POST /api/v1/invoices` |\n| `X-Api-Timestamp` | `1790683200` |\n| `X-Api-Nonce` | `6f1c2a9e-4b7d-4e21-9a3c-8d5f0b2e7c41` |\n| Body | Below: 138 bytes, with no line break at the end |\n| SHA-256 of the body | `c3e5c7ad5ff7b2b32958d47b76dccfa8587be1882fefb19f393a6652990008d1` |\n| `X-Api-Signature` | `v1=e2fda22d1cbec087e2edc769f9bfc2368c29fd43aff2f36822fa19d9396463d9` |\n\n```json\n{\"externalId\":\"order-10530\",\"network\":\"tron\",\"asset\":\"USDT\",\"amount\":\"50\",\"description\":\"Заказ 10530\",\"metadata\":{\"orderId\":\"10530\"}}\n```\n\n**Vector 2 — `GET` without a body**\n\n| What | Value |\n|---|---|\n| Method and path | `GET /api/v1/invoices?status=active,partially_paid&limit=20` |\n| `X-Api-Timestamp` | `1790683260` |\n| `X-Api-Nonce` | `b2d4f6a8-1c3e-4f50-8a7b-9c0d1e2f3a4b` |\n| SHA-256 of the body | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (empty body) |\n| `X-Api-Signature` | `v1=e336ed5f635db2db5de16f78a38feb28c86dd5245a0d92a2f2cf0f54e503d5f9` |\n\n## General rules\n\n- **`merchantId` is not sent**: gateway takes it from the key. `merchantId` in the body or the query — `400 invalid_schema`.\n- **Retries.** Creating an invoice or a payout is safe to retry with the same `externalId`: the same object comes back,\n  there is no second one. Each attempt is signed again — with a new time and nonce.\n- **Errors** — `{ errorCode, errorMessage, details }`.\n- **Lists** — `{ items, page, limit, total }`.\n- **Limits** on successful requests: none.\n- **API version** — `v1` in the path `/api/v1/*`. `v1` in the first line of the string to sign and in `v1=` of the signature is\n  the version of the signature scheme, not of the API: a new API version may keep the same signature scheme.\n- **Webhooks** — the format and the signature are described in the platform documentation on webhooks for merchants.",
     "version": "0.1.0",
     "contact": {}
   },
@@ -148,9 +148,11 @@
           "api_auth_failed",
           "pay_token_invalid",
           "setup_required",
+          "mfa_required",
           "reauth_required",
           "permission_denied",
           "owner_required",
+          "role_exceeds_permissions",
           "account_blocked",
           "login_restricted",
           "merchant_blocked",
@@ -163,6 +165,8 @@
           "invalid_state",
           "last_owner",
           "self_action_forbidden",
+          "role_immutable",
+          "role_in_use",
           "rotation_too_frequent",
           "merchant_not_active",
           "merchant_has_funds",
@@ -189,6 +193,7 @@
           "unknown_asset",
           "network_disabled",
           "asset_disabled",
+          "invoice_asset_unavailable",
           "amount_out_of_range",
           "insufficient_balance",
           "network_fee_too_high",
@@ -520,7 +525,7 @@
           },
           "seq": {
             "type": "integer",
-            "description": "Order of arrival from Kafka: an invoice goes by seq",
+            "description": "Order of arrival: an invoice goes by seq",
             "example": 48211
           },
           "kind": {
@@ -904,7 +909,7 @@
           },
           "seq": {
             "type": "integer",
-            "description": "Order of arrival from Kafka: an invoice goes by seq",
+            "description": "Order of arrival: an invoice goes by seq",
             "example": 48211
           },
           "kind": {
@@ -2479,7 +2484,7 @@
           },
           "invoicesEnabled": {
             "type": "boolean",
-            "description": "config.networks.invoicesEnabled",
+            "description": "Invoices in the network are open for this merchant: on in the platform, available to the merchant and not turned off by it. false — every asset of the network is closed for invoices; payouts do not depend on it",
             "example": true
           },
           "payoutsEnabled": {
@@ -2549,7 +2554,7 @@
           },
           "invoicesEnabled": {
             "type": "boolean",
-            "description": "config.assets.invoicesEnabled",
+            "description": "Invoices in the asset are open for this merchant: on in the platform, available to the merchant and not turned off by it; an invoice also needs invoicesEnabled of its network",
             "example": true
           },
           "payoutsEnabled": {
@@ -11663,7 +11668,7 @@
       "get": {
         "operationId": "listNetworks",
         "summary": "Networks and assets",
-        "description": "balance-service listNetworks, class B-default; the method needs no merchantId. Admission R.",
+        "description": "balance-service listNetworks, class B-default, merchantId — into the query: invoicesEnabled of a network and of an asset are the merchant's (on in the platform, available to the merchant, not turned off by it); a network or an asset closed for invoices stays in the list for payouts. Admission R.",
         "parameters": [
           {
             "name": "X-Client-Request-Id",

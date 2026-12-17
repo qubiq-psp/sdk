@@ -1033,7 +1033,7 @@ export interface components {
          * @description Machine error code; clients branch on it
          * @enum {string}
          */
-        ErrorCode: "invalid_schema" | "limit_exceeded" | "password_rejected" | "wrong_password" | "invalid_token" | "invalid_code" | "invalid_credentials" | "unauthenticated" | "api_auth_failed" | "pay_token_invalid" | "setup_required" | "reauth_required" | "permission_denied" | "owner_required" | "account_blocked" | "login_restricted" | "merchant_blocked" | "merchant_archived" | "account_closed" | "merchant_restricted" | "ip_not_allowed" | "not_found" | "conflict" | "invalid_state" | "last_owner" | "self_action_forbidden" | "rotation_too_frequent" | "merchant_not_active" | "merchant_has_funds" | "merchant_has_open_payouts" | "merchant_has_active_invoices" | "export_in_progress" | "config_revision_conflict" | "bootstrap_already_issued" | "bootstrap_completed" | "payload_too_large" | "too_many_requests" | "internal_error" | "maintenance" | "service_unavailable" | "upstream_unavailable" | "net_required" | "merchant_required" | "net_not_configured" | "net_unavailable" | "invalid_address" | "own_address" | "dirty_recipient_forbidden" | "unknown_network" | "unknown_asset" | "network_disabled" | "asset_disabled" | "amount_out_of_range" | "insufficient_balance" | "network_fee_too_high" | "unsupported_operation" | "invoice_conflict" | "payout_conflict" | "address_locked" | "dirty_funds_not_on_address" | "invoice_has_payments" | "asset_in_use" | "tariff_not_configured" | "tx_hash_already_used" | "insufficient_payout_wallet" | "payout_wallet_stopped" | "network_service_rejected" | "operations_paused" | "address_pool_unavailable" | "network_service_unavailable" | "rate_unavailable" | "invalid_url" | "secret_not_set" | "url_not_set" | "merchant_paused" | "telegram_chat_inactive" | "telegram_unavailable";
+        ErrorCode: "invalid_schema" | "limit_exceeded" | "password_rejected" | "wrong_password" | "invalid_token" | "invalid_code" | "invalid_credentials" | "unauthenticated" | "api_auth_failed" | "pay_token_invalid" | "setup_required" | "mfa_required" | "reauth_required" | "permission_denied" | "owner_required" | "role_exceeds_permissions" | "account_blocked" | "login_restricted" | "merchant_blocked" | "merchant_archived" | "account_closed" | "merchant_restricted" | "ip_not_allowed" | "not_found" | "conflict" | "invalid_state" | "last_owner" | "self_action_forbidden" | "role_immutable" | "role_in_use" | "rotation_too_frequent" | "merchant_not_active" | "merchant_has_funds" | "merchant_has_open_payouts" | "merchant_has_active_invoices" | "export_in_progress" | "config_revision_conflict" | "bootstrap_already_issued" | "bootstrap_completed" | "payload_too_large" | "too_many_requests" | "internal_error" | "maintenance" | "service_unavailable" | "upstream_unavailable" | "net_required" | "merchant_required" | "net_not_configured" | "net_unavailable" | "invalid_address" | "own_address" | "dirty_recipient_forbidden" | "unknown_network" | "unknown_asset" | "network_disabled" | "asset_disabled" | "invoice_asset_unavailable" | "amount_out_of_range" | "insufficient_balance" | "network_fee_too_high" | "unsupported_operation" | "invoice_conflict" | "payout_conflict" | "address_locked" | "dirty_funds_not_on_address" | "invoice_has_payments" | "asset_in_use" | "tariff_not_configured" | "tx_hash_already_used" | "insufficient_payout_wallet" | "payout_wallet_stopped" | "network_service_rejected" | "operations_paused" | "address_pool_unavailable" | "network_service_unavailable" | "rate_unavailable" | "invalid_url" | "secret_not_set" | "url_not_set" | "merchant_paused" | "telegram_chat_inactive" | "telegram_unavailable";
         ErrorResponse: {
             errorCode: components["schemas"]["ErrorCode"];
             /**
@@ -2693,7 +2693,7 @@ export interface components {
              */
             decimals: number;
             /**
-             * @description config.assets.invoicesEnabled
+             * @description Invoices in the asset are open for this merchant: on in the platform, available to the merchant and not turned off by it; an invoice also needs invoicesEnabled of its network
              * @example true
              */
             invoicesEnabled: boolean;
@@ -2752,7 +2752,7 @@ export interface components {
              */
             explorerTxUrl: string | null;
             /**
-             * @description config.networks.invoicesEnabled
+             * @description Invoices in the network are open for this merchant: on in the platform, available to the merchant and not turned off by it. false — every asset of the network is closed for invoices; payouts do not depend on it
              * @example true
              */
             invoicesEnabled: boolean;
@@ -3089,7 +3089,7 @@ export interface components {
              */
             id: string;
             /**
-             * @description Order of arrival from Kafka: an invoice goes by seq
+             * @description Order of arrival: an invoice goes by seq
              * @example 48211
              */
             seq: number;
@@ -3239,7 +3239,7 @@ export interface components {
              */
             id: string;
             /**
-             * @description Order of arrival from Kafka: an invoice goes by seq
+             * @description Order of arrival: an invoice goes by seq
              * @example 48211
              */
             seq: number;

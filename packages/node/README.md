@@ -694,6 +694,8 @@ const tariff = await psp.tariff.get();
 
 The platform turns on new EVM networks without an SDK release: take the networks and the assets from `networks.list()` instead of hardcoding them. Invoice amount limits are in the `deposit` rules of the tariff (`invoiceMin`, `invoiceMax`).
 
+`invoicesEnabled` of a network and of an asset are this merchant's own: on in the platform, available to the merchant and not turned off by it in the cabinet ("Networks and assets"). A network closed for invoices stays in the list, as payouts do not depend on it. An invoice in it gets `400 network_disabled` or `asset_disabled` with `details.by` — who closed it: `config`, `admin` or `merchant`.
+
 ## Errors
 
 Every error the SDK throws extends `PspError`:
@@ -716,41 +718,41 @@ if (isPspApiError(err, 'amount_out_of_range')) err.details.min; // string
 if (isPspApiError(err, 'too_many_requests')) err.details.retryAfterSeconds; // number
 ```
 
-| HTTP | `errorCode`                                        | `details`                                            | What to do                                             |
-| ---- | -------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------ |
-| 400  | `invalid_schema`                                   | `{ fields: [{ field, message }] }`                   | Fix the request                                        |
-| 400  | `unknown_network`, `unknown_asset`                 | `{ network }`, `{ network, asset }`                  | Use a connected network and asset                      |
-| 400  | `network_disabled`, `asset_disabled`               | `{ network, asset?, operation }`                     | Another asset, or later                                |
-| 400  | `amount_out_of_range`                              | `{ network, asset, min, max, actual }`               | An amount from `min` to `max`                          |
-| 400  | `invalid_url`                                      | `{ field: 'url', reason }`                           | Fix the webhook URL                                    |
-| 400  | `invalid_address`, `own_address`                   | `{ network, addresses }`, `{ network, address }`     | Check the recipient address of the payout              |
-| 400  | `limit_exceeded`                                   | `{ limit, network, asset, max, actual }`             | Another payout amount, or the next UTC day             |
-| 400  | `insufficient_balance`                             | `{ network, asset, available, required, maxAmount }` | Pay out at most `maxAmount`                            |
-| 400  | `network_fee_too_high`                             | `{ network, networkFeeEstimated, maxNetworkFee, … }` | The network is expensive now: quote again later        |
-| 401  | `api_auth_failed`                                  | `{ reason, header?, serverTime?, stringToSign? }`    | See [below](#signature-errors); do not retry in a loop |
-| 403  | `ip_not_allowed`                                   | `{ ip }`                                             | Add the IP to the allowlist in the cabinet             |
-| 403  | `merchant_blocked`, `account_closed`               | `null`                                               | Contact support                                        |
-| 403  | `merchant_archived`                                | `null`                                               | The owner restores the merchant in the cabinet         |
-| 403  | `merchant_restricted`                              | `{ capability }`                                     | The right is off: contact support                      |
-| 404  | `not_found`                                        | `{ object, id }`                                     | Wrong id, or an object of another merchant             |
-| 409  | `invoice_conflict`                                 | `{ invoiceId }`                                      | Read that invoice, or use a new `externalId`           |
-| 409  | `payout_conflict`                                  | `{ payoutId }`                                       | Read that payout                                       |
-| 409  | `network_service_rejected`                         | `{ network }`                                        | Check the address, quote again later                   |
-| 409  | `invalid_state`                                    | `{ object, id, status, allowed }`                    | Read the object: the change is not possible now        |
-| 409  | `invoice_has_payments`                             | `{ received, pending, held }`                        | Do not cancel: wait for the outcome                    |
-| 409  | `tariff_not_configured`                            | `{ operationType, network, asset }`                  | Contact support                                        |
-| 409  | `url_not_set`, `secret_not_set`, `merchant_paused` | `null`                                               | Set the URL / retry in a minute / contact support      |
-| 409  | `net_not_configured`                               | `{ net }`                                            | The network of the key is not set up yet               |
-| 413  | `payload_too_large`                                | `{ maxBytes }`                                       | Bodies are limited to 64 KiB                           |
-| 429  | `too_many_requests`                                | `{ scope, limit, retryAfterSeconds }`                | Wait `retryAfterSeconds`                               |
-| 500  | `internal_error`                                   | `null`                                               | Retried once; report `requestId` to support            |
-| 503  | `maintenance`                                      | `{ message }`                                        | Planned works; retry after `retryAfterSeconds` (300)   |
-| 503  | `service_unavailable`                              | `null` or `{ outcome: 'unknown' }`                   | Retried automatically                                  |
-| 503  | `address_pool_unavailable`                         | `{ network }`                                        | Retried automatically with the same `externalId`       |
-| 503  | `operations_paused`                                | `{ flag, reason }`                                   | The platform paused the operation: retry later         |
-| 503  | `net_unavailable`                                  | `{ net }`                                            | Retried automatically                                  |
-| 503  | `rate_unavailable`                                 | `{ reason, currency }`                               | Quote again later, or keep the native coin on balance  |
-| 503  | `network_service_unavailable`                      | `{ network }`                                        | Quote again later                                      |
+| HTTP | `errorCode`                                        | `details`                                            | What to do                                                            |
+| ---- | -------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
+| 400  | `invalid_schema`                                   | `{ fields: [{ field, message }] }`                   | Fix the request                                                       |
+| 400  | `unknown_network`, `unknown_asset`                 | `{ network }`, `{ network, asset }`                  | Use a connected network and asset                                     |
+| 400  | `network_disabled`, `asset_disabled`               | `{ network, asset?, operation, by? }`                | Another asset, or later; `by: 'merchant'` — turn it on in the cabinet |
+| 400  | `amount_out_of_range`                              | `{ network, asset, min, max, actual }`               | An amount from `min` to `max`                                         |
+| 400  | `invalid_url`                                      | `{ field: 'url', reason }`                           | Fix the webhook URL                                                   |
+| 400  | `invalid_address`, `own_address`                   | `{ network, addresses }`, `{ network, address }`     | Check the recipient address of the payout                             |
+| 400  | `limit_exceeded`                                   | `{ limit, network, asset, max, actual }`             | Another payout amount, or the next UTC day                            |
+| 400  | `insufficient_balance`                             | `{ network, asset, available, required, maxAmount }` | Pay out at most `maxAmount`                                           |
+| 400  | `network_fee_too_high`                             | `{ network, networkFeeEstimated, maxNetworkFee, … }` | The network is expensive now: quote again later                       |
+| 401  | `api_auth_failed`                                  | `{ reason, header?, serverTime?, stringToSign? }`    | See [below](#signature-errors); do not retry in a loop                |
+| 403  | `ip_not_allowed`                                   | `{ ip }`                                             | Add the IP to the allowlist in the cabinet                            |
+| 403  | `merchant_blocked`, `account_closed`               | `null`                                               | Contact support                                                       |
+| 403  | `merchant_archived`                                | `null`                                               | The owner restores the merchant in the cabinet                        |
+| 403  | `merchant_restricted`                              | `{ capability }`                                     | The right is off: contact support                                     |
+| 404  | `not_found`                                        | `{ object, id }`                                     | Wrong id, or an object of another merchant                            |
+| 409  | `invoice_conflict`                                 | `{ invoiceId }`                                      | Read that invoice, or use a new `externalId`                          |
+| 409  | `payout_conflict`                                  | `{ payoutId }`                                       | Read that payout                                                      |
+| 409  | `network_service_rejected`                         | `{ network }`                                        | Check the address, quote again later                                  |
+| 409  | `invalid_state`                                    | `{ object, id, status, allowed }`                    | Read the object: the change is not possible now                       |
+| 409  | `invoice_has_payments`                             | `{ received, pending, held }`                        | Do not cancel: wait for the outcome                                   |
+| 409  | `tariff_not_configured`                            | `{ operationType, network, asset }`                  | Contact support                                                       |
+| 409  | `url_not_set`, `secret_not_set`, `merchant_paused` | `null`                                               | Set the URL / retry in a minute / contact support                     |
+| 409  | `net_not_configured`                               | `{ net }`                                            | The network of the key is not set up yet                              |
+| 413  | `payload_too_large`                                | `{ maxBytes }`                                       | Bodies are limited to 64 KiB                                          |
+| 429  | `too_many_requests`                                | `{ scope, limit, retryAfterSeconds }`                | Wait `retryAfterSeconds`                                              |
+| 500  | `internal_error`                                   | `null`                                               | Retried once; report `requestId` to support                           |
+| 503  | `maintenance`                                      | `{ message }`                                        | Planned works; retry after `retryAfterSeconds` (300)                  |
+| 503  | `service_unavailable`                              | `null` or `{ outcome: 'unknown' }`                   | Retried automatically                                                 |
+| 503  | `address_pool_unavailable`                         | `{ network }`                                        | Retried automatically with the same `externalId`                      |
+| 503  | `operations_paused`                                | `{ flag, reason }`                                   | The platform paused the operation: retry later                        |
+| 503  | `net_unavailable`                                  | `{ net }`                                            | Retried automatically                                                 |
+| 503  | `rate_unavailable`                                 | `{ reason, currency }`                               | Quote again later, or keep the native coin on balance                 |
+| 503  | `network_service_unavailable`                      | `{ network }`                                        | Quote again later                                                     |
 
 New codes and new `details` fields may appear in new platform versions. Handle unknown codes generically.
 
