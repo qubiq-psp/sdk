@@ -2,6 +2,17 @@
 
 All notable changes to `@qubiq-psp/sdk` are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `details.by` of `network_disabled` and `asset_disabled`: for an invoice, who closed the network or the asset — `config` (the platform), `admin` (the platform for this merchant) or `merchant` (the merchant itself in the cabinet, "Networks and assets"). Optional: payouts do not send it.
+
+### Changed
+
+- `invoicesEnabled` of `networks.list()` is this merchant's own since the platform lets a merchant close networks and assets for its invoices: on in the platform, available to the merchant and not turned off by it. A network closed for invoices stays in the list. The type does not change.
+- `api/openapi.v1.json` and `src/generated/schema.d.ts` are synced with the current public OpenAPI of the platform: new codes of the admin panel and the cabinet in the shared `ErrorCode` list (the Merchant API returns none of them) and descriptions.
+
 ## 0.4.0 — 2026-11-17
 
 A minor version with a breaking change, because the narrowed unions below can stop TypeScript code from compiling, and while the SDK is `0.x` a minor version is where a change that can break a build goes.

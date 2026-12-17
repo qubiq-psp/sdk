@@ -35,8 +35,14 @@ export interface PspErrorDetailsMap {
   invalid_url: { field: 'url'; reason: string };
   unknown_network: { network: string };
   unknown_asset: { network: string; asset: string };
-  network_disabled: { network: string; operation: string };
-  asset_disabled: { network: string; asset: string; operation: string };
+  /**
+   * Invoices or payouts are off in the network (`operation`). For invoices `by` names who closed them: `config` — the
+   * platform, `admin` — the platform for this merchant, `merchant` — the merchant itself in the cabinet ("Networks and
+   * assets"). Payouts do not send `by`.
+   */
+  network_disabled: { network: string; operation: string; by?: 'config' | 'admin' | 'merchant' };
+  /** Invoices or payouts are off in the asset (`operation`); `by` as in `network_disabled`. */
+  asset_disabled: { network: string; asset: string; operation: string; by?: 'config' | 'admin' | 'merchant' };
   /** The amount must be from `min` to `max`. */
   amount_out_of_range: { network: string; asset: string; min: string; max: string | null; actual: string };
   /**

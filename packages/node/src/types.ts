@@ -1022,6 +1022,10 @@ export interface NetworkAsset {
   /** Token contract; `null` for the native coin. */
   contract: string | null;
   decimals: number;
+  /**
+   * Invoices in the asset are open for this merchant: on in the platform, available to the merchant and not turned off
+   * by it in the cabinet. An invoice also needs `invoicesEnabled` of its network.
+   */
   invoicesEnabled: boolean;
   payoutsEnabled: boolean;
   /** Dust threshold: a smaller payment is not credited. */
@@ -1047,6 +1051,11 @@ export interface Network {
   nativeCurrency: string;
   /** Link template of a transaction: replace `{txHash}` with the hash. */
   explorerTxUrl: string | null;
+  /**
+   * Invoices in the network are open for this merchant: on in the platform, available to the merchant and not turned
+   * off by it in the cabinet. `false` closes every asset of the network for invoices; payouts do not depend on it, so
+   * the network stays in the list.
+   */
   invoicesEnabled: boolean;
   payoutsEnabled: boolean;
   assets: NetworkAsset[];
